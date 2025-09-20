@@ -12,7 +12,7 @@ class ListElement {};
 
 template <typename T, typename Tag = DefaultTag>
 class List {
-  static_assert(std::is_base_of_v<ListElement<Tag>, T>, "T must derive from list_element");
+  static_assert(std::is_base_of_v<ListElement<Tag>, T>, "T must derive from ListElement");
 
 public:
   using Iterator = void;
