@@ -11,7 +11,6 @@ List::ListElementImpl(const ListElementImpl& /*unused*/)
 List& List::operator=(const ListElementImpl& other) noexcept {
   if (this != &other) {
     unlink();
-    prev_ = next_ = this;
   }
   return *this;
 }
@@ -19,19 +18,25 @@ List& List::operator=(const ListElementImpl& other) noexcept {
 List::ListElementImpl(ListElementImpl&& other) noexcept
     : prev_(other.prev_)
     , next_(other.next_) {
-  other.prev_->next_ = this;
-  other.next_->prev_ = this;
-  other.next_ = other.prev_ = &other;
+  if (other.only_one()) {
+    prev_ = next_ = this;
+  } else {
+    other.prev_->next_ = this;
+    other.next_->prev_ = this;
+    other.next_ = other.prev_ = &other;
+  }
 }
 
 List& List::operator=(ListElementImpl&& other) noexcept {
   if (this != &other) {
     unlink();
-    prev_ = other.prev_;
-    next_ = other.next_;
-    prev_->next_ = this;
-    next_->prev_ = this;
-    other.next_ = other.prev_ = &other;
+    if (!other.only_one()) {
+      prev_ = other.prev_;
+      next_ = other.next_;
+      prev_->next_ = this;
+      next_->prev_ = this;
+      other.next_ = other.prev_ = &other;
+    }
   }
   return *this;
 }

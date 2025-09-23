@@ -141,11 +141,7 @@ public:
 
   // O(1)
   List& operator=(List&& other) noexcept {
-    if (!other.sentinel_.only_one()) {
-      sentinel_ = std::move(other.sentinel_);
-    } else {
-      sentinel_.unlink();
-    }
+    sentinel_ = std::move(other.sentinel_); // кажется можно всегда так делать
     return *this;
   }
 
