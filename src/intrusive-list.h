@@ -25,6 +25,7 @@ public:
   ~ListElementImpl();
   void unlink();
   bool only_one() const noexcept;
+
 private:
   ListElementImpl* prev_;
   ListElementImpl* next_;

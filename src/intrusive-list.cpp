@@ -1,5 +1,6 @@
 #include "intrusive-list.h"
 using List = ct::intrusive::ListElementImpl;
+
 List::ListElementImpl()
     : prev_(this)
     , next_(this) {}
@@ -48,4 +49,3 @@ void List::unlink() {
 bool List::only_one() const noexcept {
   return prev_ == next_ && next_ == this;
 }
-
