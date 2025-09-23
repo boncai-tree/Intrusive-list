@@ -96,11 +96,11 @@ public:
     return tmp;
   }
 
-  bool operator==(const ListIterator& other) const noexcept {
+  bool operator==(const ListIterator<ValueType, Tag, true>& other) const noexcept {
     return node_ == other.node_;
   }
 
-  bool operator!=(const ListIterator& other) const noexcept {
+  bool operator!=(const ListIterator<ValueType, Tag, true>& other) const noexcept {
     return !(*this == other);
   }
 
