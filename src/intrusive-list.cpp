@@ -16,15 +16,8 @@ List& List::operator=(const ListElementImpl& other) noexcept {
 }
 
 List::ListElementImpl(ListElementImpl&& other) noexcept
-    : prev_(other.prev_)
-    , next_(other.next_) {
-  if (other.only_one()) {
-    prev_ = next_ = this;
-  } else {
-    other.prev_->next_ = this;
-    other.next_->prev_ = this;
-    other.next_ = other.prev_ = &other;
-  }
+    : ListElementImpl() {
+  *this = std::move(other);
 }
 
 List& List::operator=(ListElementImpl&& other) noexcept {

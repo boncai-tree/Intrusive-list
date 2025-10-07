@@ -37,8 +37,14 @@ private:
   friend class ListIterator;
 };
 
-template <typename Tag = DefaultTag>
-class ListElement : public ListElementImpl {};
+template <typename Tag_ = DefaultTag>
+class ListElement : ListElementImpl {
+  template <typename T, typename Tag>
+  friend class List;
+
+  template <typename ValueType, typename Tag, bool isConst>
+  friend class ListIterator;
+};
 
 template <typename ValueType, typename Tag, bool isConst>
 class ListIterator {
@@ -140,10 +146,7 @@ public:
   }
 
   // O(1)
-  List& operator=(List&& other) noexcept {
-    sentinel_ = std::move(other.sentinel_); // кажется можно всегда так делать
-    return *this;
-  }
+  List& operator=(List&& other) noexcept = default;
 
   // O(1)
   bool empty() const noexcept {
@@ -152,33 +155,27 @@ public:
 
   // O(n)
   std::size_t size() const noexcept {
-    std::size_t size = 0;
-    auto current = sentinel_.next_;
-    while (current != &sentinel_) {
-      ++size;
-      current = current->next_;
-    }
-    return size;
+    return std::distance(begin(), end());
   }
 
   // O(1)
   T& front() noexcept {
-    return *(static_cast<T*>(static_cast<NodeT*>(sentinel_.next_)));
+    return to_el(sentinel_.next_);
   }
 
   // O(1)
   const T& front() const noexcept {
-    return *(static_cast<T*>(static_cast<NodeT*>(sentinel_.next_)));
+    return to_el(sentinel_.next_);
   }
 
   // O(1)
   T& back() noexcept {
-    return *(static_cast<T*>(static_cast<NodeT*>(sentinel_.prev_)));
+    return to_el(sentinel_.prev_);
   }
 
   // O(1)
   const T& back() const noexcept {
-    return *(static_cast<T*>(static_cast<NodeT*>(sentinel_.prev_)));
+    return to_el(sentinel_.prev_);
   }
 
   // O(1)
@@ -232,15 +229,8 @@ public:
     if (node == pos.node_) {
       return Iterator(node);
     }
-
     node->unlink();
-    NodeT* pos_node = pos.node_;
-
-    node->prev_ = pos_node->prev_;
-    node->next_ = pos_node;
-
-    pos_node->prev_->next_ = node;
-    pos_node->prev_ = node;
+    link_nodes(node, node, pos.node_);
     return Iterator(node);
   }
 
@@ -250,41 +240,47 @@ public:
   }
 
   // additional, O(1);
-  Iterator erase(ConstIterator first, ConstIterator last) noexcept {
+  static Iterator erase(ConstIterator first, ConstIterator last) noexcept {
     auto first_prev = first.node_->prev_;
-
     first.node_->prev_ = last.node_->prev_;
     last.node_->prev_->next_ = first.node_;
 
     first_prev->next_ = last.node_;
     last.node_->prev_ = first_prev;
-
     return Iterator(last.node_);
   }
 
   // O(1)
-  void splice(ConstIterator pos, List& other, ConstIterator first, ConstIterator last) noexcept {
+  void splice(ConstIterator pos, List& /*unused*/, ConstIterator first, ConstIterator last) noexcept {
     if (first == last) {
       return;
     }
     ConstIterator end = last;
     --end;
-    other.erase(first, last);
-    end.node_->next_ = pos.node_;
-    first.node_->prev_ = pos.node_->prev_;
-    pos.node_->prev_->next_ = first.node_;
-    pos.node_->prev_ = end.node_;
+    erase(first, last);
+    link_nodes(first.node_, end.node_, pos.node_);
   }
 
   template <typename T_, typename Tag_>
   friend class List;
 
 private:
+  static void link_nodes(ListElementImpl* first, ListElementImpl* last, ListElementImpl* pos) noexcept {
+    ListElementImpl* before = pos->prev_;
+    before->next_ = first;
+    first->prev_ = before;
+    last->next_ = pos;
+    pos->prev_ = last;
+  }
+
   static NodeT& as_node(T& element) {
     return static_cast<NodeT&>(element);
   }
 
+  static T& to_el(ListElementImpl* node) {
+    return *static_cast<T*>(static_cast<NodeT*>(node));
+  }
+
   NodeT sentinel_;
 };
-
 } // namespace ct::intrusive
